@@ -2,7 +2,6 @@ import hashlib
 from datetime import datetime
 import streamlit as st
 from supabase import create_client, Client
-
 @st.cache_resource
 def iniciar_supabase() -> Client:
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
@@ -87,3 +86,18 @@ def marcar_como_corrigido(doc_id: int, nome_usuario: str):
         "corrigidoEm": datetime.now().strftime("%d/%m/%Y, %H:%M:%S"),
         "corrigidoPor": nome_usuario
     }).eq("id", doc_id).execute()
+def alterar_senha(login: str, senha_atual: str, nova_senha: str) -> bool:
+  login_limpo = login.strip().lower()
+  res = (
+      supabase.table("usuarios")
+      .select("id")
+      .eq("login", login_limpo)
+      .eq("senha_hash", hash_senha(senha_atual))
+      .execute()
+  )
+  if res.data:
+    supabase.table("usuarios").update(
+        {"senha_hash": hash_senha(nova_senha)}
+    ).eq("login", login_limpo).execute()
+    return True
+  return False
