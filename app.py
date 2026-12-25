@@ -1,0 +1,231 @@
+import streamlit as st
+import time
+from datetime import datetime
+from streamlit_js_eval import get_geolocation
+from modulos.utils import formatar_km, formatar_distancia, formatar_tempo, calcular_distancia, obter_km_atual
+from modulos.database import (
+    verificar_login, listar_usuarios, criar_usuario, excluir_usuario,
+    listar_catalogo, adicionar_codigo, importar_em_massa, excluir_codigo,
+    listar_ocorrencias, salvar_ocorrencia, marcar_como_corrigido
+)
+from modulos.mapa import exibir_mapa_leaflet
+from modulos.relatorios import gerar_csv_ocorrencias
+
+st.set_page_config(page_title="Ronda Sensitive - GPS", layout="wide")
+
+for chave, valor in {
+    "usuario": None, "perfil": "OPERADOR", "rastreando": False,
+    "dist_total": 0.0, "ultimo_ponto": None, "inicio_ts": None, "trilha": []
+}.items():
+    if chave not in st.session_state:
+        st.session_state[chave] = valor
+
+# --- TELA DE LOGIN ---
+if not st.session_state.usuario:
+    st.title("Ronda Sensitive - GPS")
+    with st.form("form_login"):
+        login = st.text_input("Usuário")
+        senha = st.text_input("Senha", type="password")
+        if st.form_submit_button("Entrar no Sistema", type="primary"):
+            dados_user = verificar_login(login, senha)
+            if dados_user:
+                st.session_state.usuario = dados_user["nome"]
+                st.session_state.perfil = dados_user.get("perfil", "OPERADOR")
+                st.rerun()
+            else:
+                st.error("Usuário ou senha inválidos.")
+    st.stop()
+
+# --- CABEÇALHO ---
+col_user, col_sair = st.columns([5, 1])
+col_user.markdown(f"### Ronda Sensitive - GPS\nOperador: **{st.session_state.usuario}**")
+if col_sair.button("Sair"):
+    st.session_state.usuario = None
+    st.rerun()
+
+if st.session_state.perfil == "ADMIN":
+    aba_campo, aba_catalogo, aba_usuarios = st.tabs(["Operação em Campo", "Catálogo de Códigos", "Operadores"])
+else:
+    aba_campo, aba_catalogo = st.tabs(["Operação em Campo", "Catálogo de Códigos"])
+    aba_usuarios = None
+
+# ==========================================
+# ABA 1: CAMPO, MAPA E OCORRÊNCIAS
+# ==========================================
+with aba_campo:
+    st.subheader("Controle de Percurso")
+    c1, c2, c3 = st.columns(3)
+    km_inicial = c1.number_input("KM Inicial", value=0.0, step=0.1, format="%.3f", disabled=st.session_state.rastreando)
+    sentido_via = c2.selectbox("Sentido da Via", [1, -1], format_func=lambda x: "Crescente (+)" if x == 1 else "Decrescente (-)", disabled=st.session_state.rastreando)
+
+    b1, b2, b3 = c3.columns(3)
+    if b1.button("Iniciar / Retomar", type="primary", disabled=st.session_state.rastreando):
+        st.session_state.rastreando = True
+        if not st.session_state.inicio_ts:
+            st.session_state.inicio_ts = time.time()
+        st.rerun()
+    if b2.button("Pausar", disabled=not st.session_state.rastreando):
+        st.session_state.rastreando = False
+        st.session_state.ultimo_ponto = None
+        st.rerun()
+    if b3.button("Finalizar"):
+        st.session_state.rastreando = False
+        st.session_state.dist_total = 0.0
+        st.session_state.ultimo_ponto = None
+        st.session_state.inicio_ts = None
+        st.session_state.trilha = []
+        st.rerun()
+
+    loc = get_geolocation() if st.session_state.rastreando else None
+    lat_gps = loc["coords"]["latitude"] if loc and "coords" in loc else -23.185700
+    lon_gps = loc["coords"]["longitude"] if loc and "coords" in loc else -46.897800
+
+    with st.expander("Ajuste Manual de Coordenadas (Opcional)"):
+        col_lat, col_lon = st.columns(2)
+        lat_atual = col_lat.number_input("Latitude", value=float(lat_gps), format="%.6f")
+        lon_atual = col_lon.number_input("Longitude", value=float(lon_gps), format="%.6f")
+
+    if st.session_state.rastreando:
+        if st.session_state.ultimo_ponto:
+            trecho = calcular_distancia(st.session_state.ultimo_ponto[0], st.session_state.ultimo_ponto[1], lat_atual, lon_atual)
+            if 1.5 <= trecho <= 30.0:
+                st.session_state.dist_total += trecho
+                st.session_state.ultimo_ponto = (lat_atual, lon_atual)
+                st.session_state.trilha.append((lat_atual, lon_atual))
+        else:
+            st.session_state.ultimo_ponto = (lat_atual, lon_atual)
+            st.session_state.trilha.append((lat_atual, lon_atual))
+
+    km_atual = obter_km_atual(km_inicial, st.session_state.dist_total, sentido_via)
+    tempo_decorrido = int(time.time() - st.session_state.inicio_ts) if st.session_state.inicio_ts else 0
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("KM Atual", formatar_km(km_atual))
+    m2.metric("Distância", formatar_distancia(st.session_state.dist_total))
+    m3.metric("Tempo", formatar_tempo(tempo_decorrido))
+
+    ocorrencias = listar_ocorrencias()
+
+    st.subheader("Mapa da Ronda")
+    exibir_mapa_leaflet((lat_atual, lon_atual), st.session_state.trilha, ocorrencias, st.session_state.usuario)
+
+    st.subheader("Registrar Ocorrência")
+    catalogo = listar_catalogo()
+    opcoes_cat = {f"{item['codigo']} - {item['descricao']}": item for item in catalogo}
+
+    selecionado = st.selectbox("Selecione o Código", ["-- Escolha --"] + list(opcoes_cat.keys()))
+    obs_local = st.text_input("Observação / Referência")
+
+    if st.button("Gravar Ocorrência", type="primary", use_container_width=True):
+        if selecionado == "-- Escolha --":
+            st.warning("Selecione um código antes de gravar.")
+        else:
+            item_cat = opcoes_cat[selecionado]
+            salvar_ocorrencia({
+                "codigo": item_cat["codigo"],
+                "descricaoAcao": item_cat["descricao"],
+                "observacaoLocal": obs_local.strip(),
+                "kmVia": formatar_km(km_atual),
+                "lat": lat_atual,
+                "lon": lon_atual,
+                "distanciaNoMomento": formatar_distancia(st.session_state.dist_total),
+                "registradoPor": st.session_state.usuario
+            })
+            st.success(f"Ocorrência {item_cat['codigo']} registrada no {formatar_km(km_atual)}!")
+            st.rerun()
+
+    st.markdown("---")
+    st.subheader("Ocorrências Registradas")
+
+    col_f1, col_f2, col_f3 = st.columns([2, 3, 2])
+    filtro_status = col_f1.selectbox("Status", ["TODOS", "PENDENTE", "CORRIGIDO"])
+    busca = col_f2.text_input("Buscar código, descrição ou KM").strip().upper()
+    if ocorrencias:
+        col_f3.download_button(
+            "Exportar CSV",
+            data=gerar_csv_ocorrencias(ocorrencias),
+            file_name=f"relatorio_ocorrencias_{datetime.now().strftime('%Y-%m-%d')}.csv",
+            mime="text/csv"
+        )
+
+    for oc in ocorrencias:
+        if filtro_status != "TODOS" and oc["status"] != filtro_status:
+            continue
+        if busca and not (busca in oc["codigo"] or busca in oc["descricaoAcao"].upper() or busca in (oc["kmVia"] or "").upper()):
+            continue
+
+        with st.container(border=True):
+            c_info, c_acao = st.columns([4, 1])
+            c_info.markdown(f"**{oc['codigo']} ({oc['kmVia']})** — `{oc['status']}`")
+            c_info.write(f"**Atuação:** {oc['descricaoAcao']}")
+            c_info.caption(f"Lat/Lon: {oc['lat']:.6f}, {oc['lon']:.6f} | Por: {oc['registradoPor']} em {oc['dataRegistro']}")
+            if oc["observacaoLocal"]:
+                c_info.write(f"**Referência:** {oc['observacaoLocal']}")
+
+            c_acao.link_button("Abrir no Maps", f"https://google.com{oc['lat']},{oc['lon']}")
+            if oc["status"] != "CORRIGIDO":
+                if c_acao.button("Marcar Corrigido", key=f"corr_{oc['id']}"):
+                    marcar_como_corrigido(oc["id"], st.session_state.usuario)
+                    st.rerun()
+
+# ==========================================
+# ABA 2: CATÁLOGO DE CÓDIGOS
+# ==========================================
+with aba_catalogo:
+    st.subheader("Novo Código")
+    with st.form("form_cat"):
+        novo_cod = st.text_input("Código (ex: BUR-01)")
+        nova_desc = st.text_input("Descrição da Atuação")
+        if st.form_submit_button("Salvar no Catálogo"):
+            if novo_cod and nova_desc:
+                adicionar_codigo(novo_cod, nova_desc)
+                st.success("Código salvo!")
+                st.rerun()
+
+    st.subheader("Importação em Massa")
+    texto_massa = st.text_area("Cole as linhas no formato: CODIGO; Descrição")
+    if st.button("Importar Todos os Códigos"):
+        qtd = importar_em_massa(texto_massa)
+        if qtd > 0:
+            st.success(f"{qtd} códigos importados!")
+            st.rerun()
+
+    st.subheader(f"Códigos Cadastrados ({len(catalogo)})")
+    for item in catalogo:
+        col_item, col_del = st.columns([5, 1])
+        col_item.write(f"**{item['codigo']}**: {item['descricao']}")
+        if col_del.button("Excluir", key=f"del_{item['id']}"):
+            excluir_codigo(item["id"])
+            st.rerun()
+
+# ==========================================
+# ABA 3: GERENCIAR OPERADORES (APENAS ADMIN)
+# ==========================================
+if aba_usuarios:
+    with aba_usuarios:
+        st.subheader("Cadastrar Novo Operador")
+        with st.form("form_user"):
+            u_nome = st.text_input("Nome Completo (ex: João Silva)")
+            u_login = st.text_input("Login de Acesso (ex: joao.silva)")
+            u_senha = st.text_input("Senha", type="password")
+            u_perfil = st.selectbox("Perfil", ["OPERADOR", "ADMIN"])
+            if st.form_submit_button("Cadastrar Operador"):
+                if u_nome and u_login and u_senha:
+                    try:
+                        criar_usuario(u_login, u_nome, u_senha, u_perfil)
+                        st.success(f"Operador {u_nome} cadastrado!")
+                        st.rerun()
+                    except Exception:
+                        st.error("Este login já está em uso.")
+                else:
+                    st.warning("Preencha todos os campos.")
+                    st.subheader("Operadores Cadastrados")
+        for u in listar_usuarios():
+            col_u, col_del_u = st.columns([5, 1])
+            col_u.write(f"**{u['nome']}** (`{u['login']}`) — {u['perfil']}")
+            if u["login"] != "admin":
+                if col_del_u.button("Remover", key=f"del_u_{u['id']}"):
+                    excluir_usuario(u["id"])
+                    st.rerun()
+
+
