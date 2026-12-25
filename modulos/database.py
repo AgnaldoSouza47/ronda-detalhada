@@ -86,6 +86,7 @@ def marcar_como_corrigido(doc_id: int, nome_usuario: str):
         "corrigidoEm": datetime.now().strftime("%d/%m/%Y, %H:%M:%S"),
         "corrigidoPor": nome_usuario
     }).eq("id", doc_id).execute()
+    
 def alterar_senha(login: str, senha_atual: str, nova_senha: str) -> bool:
   login_limpo = login.strip().lower()
   res = (
