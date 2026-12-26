@@ -158,9 +158,6 @@ with aba_campo:
                 st.session_state.dist_total += trecho
                 st.session_state.ultimo_ponto = (lat_atual, lon_atual)
                 st.session_state.trilha.append((lat_atual, lon_atual))
-            else:
-                st.session_state.ultimo_ponto = (lat_atual, lon_atual)
-                st.session_state.trilha.append((lat_atual, lon_atual))
 
     km_atual = obter_km_atual(km_inicial, st.session_state.dist_total, sentido_via)
     tempo_decorrido = (
