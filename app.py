@@ -328,8 +328,8 @@ with aba_campo:
 with aba_catalogo:
     st.subheader("Novo Código")
     with st.form("form_cat", clear_on_submit=True):
-        novo_cod = st.text_input("Código (ex: TR-01)")
-        nova_desc = st.text_input("Descrição da Atuação")
+        novo_cod = st.text_input("Código (ex: TR01)")
+        nova_desc = st.text_input("Descrição da Anomalia")
         if st.form_submit_button("Salvar no Catálogo"):
             if novo_cod and nova_desc:
                 adicionar_codigo(novo_cod, nova_desc)
