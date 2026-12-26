@@ -1,4 +1,5 @@
 import json
+
 import streamlit.components.v1 as components
 
 
@@ -45,21 +46,17 @@ def exibir_mapa_leaflet(
         const ocorrencias = {ocorrencias_json};
         let somAtivo = false;
         let ultimoAlertaId = null;
-
         const map = L.map('map').setView(posAtual, 16);
         L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
           maxZoom: 19,
           attribution: '© OpenStreetMap'
         }}).addTo(map);
-
         if (trilha.length > 1) {{
           L.polyline(trilha, {{ color: '#0d6efd', weight: 5 }}).addTo(map);
         }}
-
         L.circleMarker(posAtual, {{
           radius: 8, fillColor: "#0d6efd", color: "#fff", weight: 2, opacity: 1, fillOpacity: 0.9
         }}).addTo(map).bindPopup("<b>Operador:</b> {nome_usuario}");
-
         function ativarSomRadar() {{
           somAtivo = !somAtivo;
           document.getElementById("btnSom").innerText = somAtivo ? "🔊 Radar Ativo" : "🔇 Ativar Som Radar";
@@ -69,7 +66,6 @@ def exibir_mapa_leaflet(
             window.speechSynthesis.speak(msg);
           }}
         }}
-
         function calcDist(lat1, lon1, lat2, lon2) {{
           const R = 6371e3;
           const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
@@ -77,22 +73,18 @@ def exibir_mapa_leaflet(
           const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
           return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }}
-
         ocorrencias.forEach(oc => {{
           if (!oc.lat || !oc.lon) return;
           const corrigido = oc.status === "CORRIGIDO";
           const cor = corrigido ? "#198754" : "#dc3545";
-
           const marker = L.circleMarker([oc.lat, oc.lon], {{
             radius: 9, fillColor: cor, color: "#fff", weight: 2, fillOpacity: 0.9
           }}).addTo(map);
-
           marker.bindPopup(`
             <b>${{oc.codigo}} (${{oc.kmVia || ''}})</b><br>
             Status: <b>${{oc.status}}</b><br>
             ${{oc.descricaoAcao}}
           `);
-
           if (!corrigido) {{
             const dist = calcDist(posAtual[0], posAtual[1], oc.lat, oc.lon);
             if (dist <= 50) {{

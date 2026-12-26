@@ -1,5 +1,6 @@
 import pandas as pd
 
+
 def gerar_csv_ocorrencias(ocorrencias: list) -> bytes:
     linhas = []
     for i in ocorrencias:

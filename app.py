@@ -1,5 +1,9 @@
-from datetime import datetime
 import time
+from datetime import datetime
+
+import streamlit as st
+from streamlit_js_eval import get_geolocation
+
 from modulos.database import (
     adicionar_codigo,
     alterar_senha,
@@ -23,11 +27,8 @@ from modulos.utils import (
     formatar_tempo,
     obter_km_atual,
 )
-import streamlit as st
-from streamlit_js_eval import get_geolocation
 
 st.set_page_config(page_title="Ronda Sensitive - GPS", layout="wide")
-
 for chave, valor in {
     "usuario": None,
     "login": None,
@@ -40,7 +41,6 @@ for chave, valor in {
 }.items():
     if chave not in st.session_state:
         st.session_state[chave] = valor
-
 # --- TELA DE LOGIN ---
 if not st.session_state.usuario:
     st.title("Ronda Sensitive - GPS")
@@ -57,13 +57,11 @@ if not st.session_state.usuario:
             else:
                 st.error("Usuário ou senha inválidos.")
     st.stop()
-
 # --- MENU LATERAL: ALTERAR SENHA ---
 with st.sidebar.expander("🔑 Alterar Minha Senha"):
     s_atual = st.text_input("Senha atual", type="password", key="s_atual")
     s_nova = st.text_input("Nova senha", type="password", key="s_nova")
     s_conf = st.text_input("Confirmar nova senha", type="password", key="s_conf")
-
     if st.button("Salvar Nova Senha"):
         if not s_atual or not s_nova or not s_conf:
             st.warning("Preencha todos os campos.")
@@ -74,7 +72,6 @@ with st.sidebar.expander("🔑 Alterar Minha Senha"):
                 st.success("Senha alterada com sucesso!")
             else:
                 st.error("Senha atual incorreta.")
-
 # --- CABEÇALHO ---
 col_user, col_sair = st.columns([5, 1])
 col_user.markdown(
@@ -84,7 +81,6 @@ if col_sair.button("Sair"):
     st.session_state.usuario = None
     st.session_state.login = None
     st.rerun()
-
 if st.session_state.perfil == "ADMIN":
     aba_campo, aba_catalogo, aba_usuarios = st.tabs(
         ["Operação em Campo", "Catálogo de Códigos", "Operadores"]
@@ -92,7 +88,6 @@ if st.session_state.perfil == "ADMIN":
 else:
     aba_campo, aba_catalogo = st.tabs(["Operação em Campo", "Catálogo de Códigos"])
     aba_usuarios = None
-
 # ==========================================
 # ABA 1: CAMPO, MAPA E OCORRÊNCIAS
 # ==========================================
@@ -112,7 +107,6 @@ with aba_campo:
         format_func=lambda x: "Crescente (+)" if x == 1 else "Decrescente (-)",
         disabled=st.session_state.rastreando,
     )
-
     b1, b2, b3 = c3.columns(3)
     if b1.button(
         "Iniciar / Retomar", type="primary", disabled=st.session_state.rastreando
@@ -132,7 +126,6 @@ with aba_campo:
         st.session_state.inicio_ts = None
         st.session_state.trilha = []
         st.rerun()
-
     loc = get_geolocation() if st.session_state.rastreando else None
     lat_gps = loc["coords"]["latitude"] if loc and "coords" in loc else -23.185700
     lon_gps = loc["coords"]["longitude"] if loc and "coords" in loc else -46.897800
@@ -146,18 +139,17 @@ with aba_campo:
             "Longitude", value=float(lon_gps), format="%.6f"
         )
 
-    if st.session_state.rastreando:
-        if st.session_state.ultimo_ponto:
-            trecho = calcular_distancia(
-                st.session_state.ultimo_ponto[0],
-                st.session_state.ultimo_ponto[1],
-                lat_atual,
-                lon_atual,
-            )
-            if 1.5 <= trecho <= 30.0:
-                st.session_state.dist_total += trecho
-                st.session_state.ultimo_ponto = (lat_atual, lon_atual)
-                st.session_state.trilha.append((lat_atual, lon_atual))
+    if st.session_state.rastreando and st.session_state.ultimo_ponto:
+        trecho = calcular_distancia(
+            st.session_state.ultimo_ponto[0],
+            st.session_state.ultimo_ponto[1],
+            lat_atual,
+            lon_atual,
+        )
+        if 1.5 <= trecho <= 30.0:
+            st.session_state.dist_total += trecho
+            st.session_state.ultimo_ponto = (lat_atual, lon_atual)
+            st.session_state.trilha.append((lat_atual, lon_atual))
 
     km_atual = obter_km_atual(km_inicial, st.session_state.dist_total, sentido_via)
     tempo_decorrido = (
@@ -165,7 +157,6 @@ with aba_campo:
         if st.session_state.inicio_ts
         else 0
     )
-
     m1, m2, m3 = st.columns(3)
     m1.metric("KM Atual", formatar_km(km_atual))
     m2.metric("Distância", formatar_distancia(st.session_state.dist_total))
@@ -254,7 +245,7 @@ with aba_campo:
                 "Abrir no Maps",
                 f"https://google.com{oc['lat']},{oc['lon']}",
             )
-            if oc["status"] != "CORRIGIDO":
+            if oc["status"] != "CORRIGIDO":  # noqa: SIM102
                 if c_acao.button("Marcar Corrigido", key=f"corr_{oc['id']}"):
                     marcar_como_corrigido(oc["id"], st.session_state.usuario)
                     st.rerun()
@@ -267,7 +258,7 @@ with aba_catalogo:
     with st.form("form_cat"):
         novo_cod = st.text_input("Código (ex: BUR-01)")
         nova_desc = st.text_input("Descrição da Atuação")
-        if st.form_submit_button("Salvar no Catálogo"):
+        if st.form_submit_button("Salvar no Catálogo"):  # noqa: SIM102
             if novo_cod and nova_desc:
                 adicionar_codigo(novo_cod, nova_desc)
                 st.success("Código salvo!")
@@ -315,7 +306,7 @@ if aba_usuarios:
         for u in listar_usuarios():
             col_u, col_del_u = st.columns([5, 1])
             col_u.write(f"**{u['nome']}** (`{u['login']}`) — {u['perfil']}")
-            if u["login"] != "admin":
+            if u["login"] != "admin":  # noqa: SIM102
                 if col_del_u.button("Remover", key=f"del_u_{u['id']}"):
                     excluir_usuario(u["id"])
                     st.rerun()
