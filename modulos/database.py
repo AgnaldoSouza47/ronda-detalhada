@@ -4,6 +4,8 @@ from datetime import datetime
 import streamlit as st
 from supabase import Client, create_client
 
+from modulos.database import catalogo
+
 
 @st.cache_resource
 def iniciar_supabase() -> Client:
