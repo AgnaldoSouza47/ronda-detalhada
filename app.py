@@ -104,7 +104,7 @@ else:
 # ==========================================
 with aba_campo:
     if st.session_state.rastreando:
-        st_autorefresh(interval=3000, key="timer_ronda")
+        st_autorefresh(interval=8000, key="timer_ronda")
 
     st.subheader("Controle de Percurso")
     c1, c2, c3 = st.columns(3)
