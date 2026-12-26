@@ -4,3 +4,4 @@ streamlit-js-eval
 streamlit-autorefresh
 folium
 streamlit-folium
+pandas
