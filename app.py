@@ -319,27 +319,33 @@ with aba_campo:
                 if c_acao.button("Marcar Corrigido", key=f"corr_{oc['id']}"):
                     marcar_como_corrigido(oc["id"], st.session_state.usuario)
                     st.rerun()
-
 # ==========================================
 # ABA 2: CATÁLOGO DE CÓDIGOS
 # ==========================================
 with aba_catalogo:
     st.subheader("Novo Código")
-    with st.form("form_cat"):
+
+    # Exibe a mensagem verde fixa na tela se um cadastro acabou de ser feito
+    if st.session_state.pop("msg_cat_ok", False):
+        st.success("✅ Cadastro realizado!")
+
+    with st.form("form_cat", clear_on_submit=True):
         novo_cod = st.text_input("Código (ex: TR-01)")
         nova_desc = st.text_input("Descrição da Atuação")
         if st.form_submit_button("Salvar no Catálogo"):
             if novo_cod and nova_desc:
                 adicionar_codigo(novo_cod, nova_desc)
-                st.success("Código salvo!")
+                st.session_state["msg_cat_ok"] = True
                 st.rerun()
+            else:
+                st.warning("Preencha o código e a descrição antes de salvar.")
 
     st.subheader("Importação em Massa")
     texto_massa = st.text_area("Cole as linhas no formato: CODIGO; Descrição")
     if st.button("Importar Todos os Códigos"):
         qtd = importar_em_massa(texto_massa)
         if qtd > 0:
-            st.success(f"{qtd} códigos importados!")
+            st.toast(f"✅ {qtd} códigos importados!", icon="✅")
             st.rerun()
 
     st.subheader(f"Códigos Cadastrados ({len(catalogo)})")
