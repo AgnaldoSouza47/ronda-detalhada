@@ -322,31 +322,34 @@ with aba_campo:
 # ==========================================
 # ABA 2: CATÁLOGO DE CÓDIGOS
 # ==========================================
+# ==========================================
+# ABA 2: CATÁLOGO DE CÓDIGOS
+# ==========================================
 with aba_catalogo:
     st.subheader("Novo Código")
-
-    # Exibe a mensagem verde fixa na tela se um cadastro acabou de ser feito
-    if st.session_state.pop("msg_cat_ok", False):
-        st.success("✅ Cadastro realizado!")
-
     with st.form("form_cat", clear_on_submit=True):
         novo_cod = st.text_input("Código (ex: TR-01)")
         nova_desc = st.text_input("Descrição da Atuação")
         if st.form_submit_button("Salvar no Catálogo"):
             if novo_cod and nova_desc:
                 adicionar_codigo(novo_cod, nova_desc)
-                st.session_state["msg_cat_ok"] = True
+                st.toast("✅ Cadastro realizado!", icon="✅")
+                time.sleep(0.8)
                 st.rerun()
             else:
                 st.warning("Preencha o código e a descrição antes de salvar.")
 
     st.subheader("Importação em Massa")
-    texto_massa = st.text_area("Cole as linhas no formato: CODIGO; Descrição")
-    if st.button("Importar Todos os Códigos"):
-        qtd = importar_em_massa(texto_massa)
-        if qtd > 0:
-            st.toast(f"✅ {qtd} códigos importados!", icon="✅")
-            st.rerun()
+    with st.form("form_massa", clear_on_submit=True):
+        texto_massa = st.text_area("Cole as linhas no formato: CODIGO; Descrição")
+        if st.form_submit_button("Importar Todos os Códigos"):
+            qtd = importar_em_massa(texto_massa)
+            if qtd > 0:
+                st.toast(f"✅ Cadastro realizado! ({qtd} códigos)", icon="✅")
+                time.sleep(0.8)
+                st.rerun()
+            else:
+                st.warning("Nenhum código válido encontrado para importar.")
 
     st.subheader(f"Códigos Cadastrados ({len(catalogo)})")
     for item in catalogo:
@@ -354,6 +357,8 @@ with aba_catalogo:
         col_item.write(f"**{item['codigo']}**: {item['descricao']}")
         if col_del.button("Excluir", key=f"del_{item['id']}"):
             excluir_codigo(item["id"])
+            st.toast("🗑️ Código excluído!", icon="🗑️")
+            time.sleep(0.6)
             st.rerun()
 
 # ==========================================
@@ -362,7 +367,7 @@ with aba_catalogo:
 if aba_usuarios:
     with aba_usuarios:
         st.subheader("Cadastrar Novo Operador")
-        with st.form("form_user"):
+        with st.form("form_user", clear_on_submit=True):
             u_nome = st.text_input("Nome Completo (ex: João Silva)")
             u_login = st.text_input("Login de Acesso (ex: joao.silva)")
             u_senha = st.text_input("Senha", type="password")
@@ -371,7 +376,8 @@ if aba_usuarios:
                 if u_nome and u_login and u_senha:
                     try:
                         criar_usuario(u_login, u_nome, u_senha, u_perfil)
-                        st.success(f"Operador {u_nome} cadastrado!")
+                        st.toast(f"✅ Cadastro realizado! ({u_nome})", icon="✅")
+                        time.sleep(0.8)
                         st.rerun()
                     except Exception:
                         st.error("Este login já está em uso.")
@@ -385,4 +391,6 @@ if aba_usuarios:
             if u["login"] != "admin":
                 if col_del_u.button("Remover", key=f"del_u_{u['id']}"):
                     excluir_usuario(u["id"])
+                    st.toast("🗑️ Operador removido!", icon="🗑️")
+                    time.sleep(0.6)
                     st.rerun()
