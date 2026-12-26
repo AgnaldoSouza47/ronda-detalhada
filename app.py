@@ -2,6 +2,7 @@ import time
 from datetime import datetime
 
 import streamlit as st
+from streamlit_autorefresh import st_autorefresh
 from streamlit_js_eval import get_geolocation
 
 from modulos.database import (
@@ -27,6 +28,7 @@ from modulos.utils import (
     formatar_tempo,
     obter_km_atual,
 )
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Ronda Sensitive - GPS", layout="wide")
 for chave, valor in {
@@ -38,7 +40,9 @@ for chave, valor in {
     "ultimo_ponto": None,
     "inicio_ts": None,
     "trilha": [],
+     "alertas_disparados": [],  # <--- ADICIONE ESTA LINHA
 }.items():
+
     if chave not in st.session_state:
         st.session_state[chave] = valor
 # --- TELA DE LOGIN ---
@@ -58,6 +62,7 @@ if not st.session_state.usuario:
                 st.error("Usuário ou senha inválidos.")
     st.stop()
 # --- MENU LATERAL: ALTERAR SENHA ---
+
 with st.sidebar.expander("🔑 Alterar Minha Senha"):
     s_atual = st.text_input("Senha atual", type="password", key="s_atual")
     s_nova = st.text_input("Nova senha", type="password", key="s_nova")
@@ -91,7 +96,8 @@ else:
 # ==========================================
 # ABA 1: CAMPO, MAPA E OCORRÊNCIAS
 # ==========================================
-with aba_campo:
+#=======AQUI PRA BAIXO SAI
+    with aba_campo:
     st.subheader("Controle de Percurso")
     c1, c2, c3 = st.columns(3)
     km_inicial = c1.number_input(
@@ -157,12 +163,56 @@ with aba_campo:
         if st.session_state.inicio_ts
         else 0
     )
+    
     m1, m2, m3 = st.columns(3)
     m1.metric("KM Atual", formatar_km(km_atual))
     m2.metric("Distância", formatar_distancia(st.session_state.dist_total))
     m3.metric("Tempo", formatar_tempo(tempo_decorrido))
-
+    #=============AQUI PRA CIMA SAI=====================
+   
+   
     ocorrencias = listar_ocorrencias()
+        
+    # --- RADAR DE PROXIMIDADE DE OCORRÊNCIAS ANTERIORES (SEM CORS) ---
+    if st.session_state.rastreando and tem_sinal_gps:
+      for oc in ocorrencias:
+        if oc.get("lat") is not None and oc.get("lon") is not None:
+          dist_oc = calcular_distancia(
+              lat_atual, lon_atual, float(oc["lat"]), float(oc["lon"])
+          )
+
+          # Avisa quando você chegar a 50 metros do ponto registrado anteriormente
+          if dist_oc <= 50.0:
+            if oc["status"] == "PENDENTE":
+              st.error(
+                  f"🚨 **ALERTA DE PENDÊNCIA ({int(dist_oc)}m):** Código"
+                  f" **{oc['codigo']}** ({oc['kmVia']}) — {oc['descricaoAcao']}"
+                  " AINDA NÃO FOI RESOLVIDO! Cobrar urgência."
+              )
+              # Toca um alerta sonoro nativo sem depender de arquivos externos (Zero CORS)
+              if oc["id"] not in st.session_state.alertas_disparados:
+                st.session_state.alertas_disparados.append(oc["id"])
+                st.components.v1.html(
+                    """
+                                    <script>
+                                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                                        const osc = ctx.createOscillator();
+                                        osc.type = 'sawtooth';
+                                        osc.frequency.setValueAtTime(880, ctx.currentTime);
+                                        osc.connect(ctx.destination);
+                                        osc.start();
+                                        osc.stop(ctx.currentTime + 0.6);
+                                    </script>
+                                    """,
+                    height=0,
+                )
+            else:
+              st.success(
+                  f"✅ **PONTO VERIFICADO ({int(dist_oc)}m):** Código"
+                  f" **{oc['codigo']}** ({oc['kmVia']}) consta como"
+                  " **CORRIGIDO** pela manutenção."
+              )
+
 
     st.subheader("Mapa da Ronda")
     exibir_mapa_leaflet(
