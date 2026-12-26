@@ -6,20 +6,6 @@ import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 from streamlit_js_eval import get_geolocation
 
-from modulos.database import (
-    adicionar_codigo,
-    alterar_senha,
-    criar_usuario,
-    excluir_codigo,
-    excluir_usuario,
-    importar_em_massa,
-    listar_catalogo,
-    listar_ocorrencias,
-    listar_usuarios,
-    marcar_como_corrigido,
-    salvar_ocorrencia,
-    verificar_login,
-)
 from modulos.mapa import exibir_mapa_leaflet
 from modulos.relatorios import gerar_csv_ocorrencias
 from modulos.utils import (
