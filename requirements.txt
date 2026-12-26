@@ -1,4 +1,5 @@
 streamlit
+supabase
 streamlit-js-eval
 streamlit-autorefresh
 folium

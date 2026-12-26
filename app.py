@@ -2,7 +2,6 @@ import time
 from datetime import datetime
 
 import streamlit as st
-import streamlit.components.v1 as components
 from streamlit_autorefresh import st_autorefresh
 from streamlit_js_eval import get_geolocation
 

@@ -1,7 +1,8 @@
 import hashlib
 from datetime import datetime
+
 import streamlit as st
-from supabase import create_client, Client
+from supabase import Client, create_client
 
 
 @st.cache_resource
