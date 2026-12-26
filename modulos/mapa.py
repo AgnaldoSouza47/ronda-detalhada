@@ -1,7 +1,10 @@
 import json
 import streamlit.components.v1 as components
 
-def exibir_mapa_leaflet(pos_atual: tuple, trilha: list, ocorrencias: list, nome_usuario: str):
+
+def exibir_mapa_leaflet(
+    pos_atual: tuple, trilha: list, ocorrencias: list, nome_usuario: str
+):
     lat, lon = pos_atual
     trilha_json = json.dumps(trilha)
     ocorrencias_json = json.dumps(ocorrencias)
