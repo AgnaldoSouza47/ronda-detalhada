@@ -21,7 +21,7 @@ def calcular_distancia(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return R * 2 * math.atan2(math.sqrt(a), Math.sqrt(1 - a))
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 def obter_km_atual(km_inicial: float, dist_total_metros: float, sentido_via: int) -> float:
     return km_inicial + ((dist_total_metros / 1000.0) * sentido_via)
