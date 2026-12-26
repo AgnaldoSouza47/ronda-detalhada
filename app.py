@@ -184,7 +184,7 @@ with aba_campo:
                 lat_atual,
                 lon_atual,
             )
-            if 0.8 <= trecho <= 15.0:
+            if trecho is not None and 0.8 <= trecho <= 15.0:
                 st.session_state.dist_total += trecho
                 st.session_state.ultimo_ponto = (lat_atual, lon_atual)
                 st.session_state.trilha.append((lat_atual, lon_atual))
