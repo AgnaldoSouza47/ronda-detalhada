@@ -322,9 +322,6 @@ with aba_campo:
 # ==========================================
 # ABA 2: CATÁLOGO DE CÓDIGOS
 # ==========================================
-# ==========================================
-# ABA 2: CATÁLOGO DE CÓDIGOS
-# ==========================================
 with aba_catalogo:
     st.subheader("Novo Código")
     with st.form("form_cat", clear_on_submit=True):
