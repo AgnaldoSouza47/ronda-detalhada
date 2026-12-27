@@ -39,7 +39,7 @@ for chave, valor in {
     "dist_total": 0.0,
     "ultimo_ponto": None,
     "inicio_ts": None,
-    "trilha": [],
+    "trilho": [],
     "alertas_disparados": [],
 }.items():
     if chave not in st.session_state:
@@ -139,7 +139,7 @@ with aba_campo:
         st.session_state.dist_total = 0.0
         st.session_state.ultimo_ponto = None
         st.session_state.inicio_ts = None
-        st.session_state.trilha = []
+        st.session_state.trilho = []
         st.session_state.alertas_disparados = []
         st.rerun()
 

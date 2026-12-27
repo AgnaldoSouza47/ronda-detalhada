@@ -6,7 +6,7 @@ import streamlit.components.v1 as components
 from streamlit_folium import st_folium
 
 
-def exibir_mapa_leaflet(posicao_atual, trilha, ocorrencias, usuario):
+def exibir_mapa_leaflet(posicao_atual, trilho, ocorrencias, usuario):
   lat, lon = posicao_atual
   # ESTA É A LINHA QUE CRIA O MAPA:
   mapa = folium.Map(location=[lat, lon], zoom_start=18, control_scale=True)
@@ -22,18 +22,18 @@ def exibir_mapa_leaflet(posicao_atual, trilha, ocorrencias, usuario):
   folium.LayerControl().add_to(mapa)
 
   # Marca o ponto inicial da ronda (Verde)
-  if trilha and len(trilha) > 0:
+  if trilho and len(trilho) > 0:
     folium.Marker(
-        location=trilha[0],
+        location=trilho[0],
         popup="Ponto Inicial da Ronda",
         tooltip="Início",
         icon=folium.Icon(color="green", icon="play", prefix="fa"),
     ).add_to(mapa)
 
     # Desenha a linha do trajeto percorrido
-    if len(trilha) > 1:
+    if len(trilho) > 1:
       folium.PolyLine(
-          locations=trilha, color="#2563EB", weight=5, opacity=0.85
+          locations=trilho, color="#2563EB", weight=5, opacity=0.85
       ).add_to(mapa)
 
   # Marca sua posição atual exata (Azul)
